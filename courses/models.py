@@ -235,6 +235,18 @@ class LessonProgress(TimeStampedModel):
         null=True
     )
 
+    def clean(self):
+        super().clean()
+
+        if (
+            self.enrollment_id
+            and self.lesson_id
+            and self.lesson.course_id != self.enrollment.course_id
+        ):
+            raise ValidationError({
+                "lesson": "This lesson does not belong to the enrolled course."
+            })
+
     class Meta:
         db_table = "lesson_progress"
 
