@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 
 from rest_framework import serializers
@@ -28,7 +29,6 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     password = serializers.CharField(
         write_only=True,
-        validators=[validate_password],
     )
 
     class Meta:
@@ -52,6 +52,18 @@ class RegisterSerializer(serializers.ModelSerializer):
             )
 
         return value
+
+    def validate(self, attrs):
+        user_data = {
+            key: value
+            for key, value in attrs.items()
+            if key not in ("password", "profile")
+        }
+        try:
+            validate_password(attrs["password"], user=User(**user_data))
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"password": list(exc.messages)})
+        return attrs
 
     def create(self, validated_data):
         profile_data = validated_data.pop("profile")
