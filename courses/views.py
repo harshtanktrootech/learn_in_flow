@@ -1,13 +1,13 @@
 from django.db.models import ProtectedError, Q
 from django.utils import timezone
-from rest_framework import status, viewsets
+from rest_framework import status, viewsets , mixins
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from accounts.permissions import IsInstructor
+from accounts.permissions import IsInstructor, IsLearner
 from courses.models import Category, Course, Enrollment, Lesson
 from courses.permissions import IsCourseInstructor, IsLessonCourseInstructor
-from courses.serializers import CategorySerializer, CourseSerializer, LessonSerializer
+from courses.serializers import CategorySerializer, CourseSerializer, LessonSerializer, EnrollmentSerializer
 
 class CourseViewSet(viewsets.ModelViewSet):
     serializer_class = CourseSerializer
@@ -75,3 +75,31 @@ class LessonViewSet(viewsets.ModelViewSet):
         if self.action == "create":
             return [IsInstructor()]
         return [IsInstructor(), IsLessonCourseInstructor()]
+
+
+
+class EnrollmentViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet):
+    
+    serializer_class = EnrollmentSerializer
+
+    def get_queryset(self):
+        return Enrollment.objects.select_related("course").filter(
+            user=self.request.user
+        )
+
+    def get_permissions(self):
+        if self.action == "create":
+            return [IsLearner()]
+        return [IsAuthenticated()]
+
+    def perform_create(self, serializer):
+        serializer.save(
+            user=self.request.user,
+            access_type="free",
+            access_start_date=timezone.now(),
+        )
+

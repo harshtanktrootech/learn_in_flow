@@ -1,7 +1,7 @@
 from pathlib import Path
 from rest_framework import serializers
 
-from courses.models import Category, Course, Lesson
+from courses.models import Category, Course, Lesson, Enrollment
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -86,3 +86,49 @@ class LessonSerializer(serializers.ModelSerializer):
                 })
 
         return attrs
+
+
+
+class EnrollmentSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Enrollment
+        fields = [
+            "id",
+            "user",
+            "course",
+            "access_type",
+            "access_start_date",
+            "access_end_date",
+            "completed_at",
+            "created",
+            "modified",
+        ]
+        read_only_fields = [
+            "user",
+            "access_type",
+            "access_start_date",
+            "access_end_date",
+            "completed_at",
+        ]
+
+    def validate_course(self, course):
+        if course.status != "published":
+            raise serializers.ValidationError(
+                "You can only enroll in published courses."
+            )
+
+        if course.course_type != "free":
+            raise serializers.ValidationError(
+                "Payment is required to enroll in a paid course."
+            )
+
+        user = self.context["request"].user
+        if Enrollment.objects.filter(user=user, course=course).exists():
+            raise serializers.ValidationError(
+                "You are already enrolled in this course."
+            )
+
+        return course
+
+    
