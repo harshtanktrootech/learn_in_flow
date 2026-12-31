@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Login - LearInFlow{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border-0 shadow rounded-4 overflow-hidden">
+            <div class="bg-dark text-white text-center py-4 px-4">
+                <h1 class="h4 fw-bold mb-1">LearInFlow</h1>
+                <p class="small text-white-50 mb-0">Welcome back! Sign in to continue learning.</p>
+            </div>
+
+            <div class="card-body p-4">
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small">
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <form method="post">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="id_username" class="form-label fw-medium">Username</label>
+                        <input
+                            type="text"
+                            name="username"
+                            id="id_username"
+                            class="form-control"
+                            placeholder="Enter your username"
+                            value="{{ form.username.value|default:'' }}"
+                            required
+                            autofocus
+                        >
+                        {% for error in form.username.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="id_password" class="form-label fw-medium">Password</label>
+                        <input
+                            type="password"
+                            name="password"
+                            id="id_password"
+                            class="form-control"
+                            placeholder="Enter your password"
+                            required
+                        >
+                        {% for error in form.password.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <input type="hidden" name="next" value="{{ next }}">
+
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                        Login
+                    </button>
+                </form>
+
+                <hr class="my-4">
+
+                <p class="text-center small text-muted mb-0">
+                    Don't have an account?
+                    <a href="{% url 'web_register' %}" class="fw-semibold text-decoration-none">Register here</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

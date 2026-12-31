@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Register - LearInFlow{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+    <div class="col-md-8 col-lg-6">
+        <div class="card border-0 shadow rounded-4 overflow-hidden">
+            <div class="bg-dark text-white text-center py-4 px-4">
+                <h1 class="h4 fw-bold mb-1">LearInFlow</h1>
+                <p class="small text-white-50 mb-0">Create your account as a learner or instructor.</p>
+            </div>
+
+            <div class="card-body p-4">
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small">
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="id_username" class="form-label fw-medium">Username</label>
+                        <input
+                            type="text"
+                            name="username"
+                            id="id_username"
+                            class="form-control"
+                            placeholder="Choose a username"
+                            value="{{ form.username.value|default:'' }}"
+                            required
+                        >
+                        {% for error in form.username.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="id_first_name" class="form-label fw-medium">First Name</label>
+                            <input
+                                type="text"
+                                name="first_name"
+                                id="id_first_name"
+                                class="form-control"
+                                placeholder="First name"
+                                value="{{ form.first_name.value|default:'' }}"
+                            >
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="id_last_name" class="form-label fw-medium">Last Name</label>
+                            <input
+                                type="text"
+                                name="last_name"
+                                id="id_last_name"
+                                class="form-control"
+                                placeholder="Last name"
+                                value="{{ form.last_name.value|default:'' }}"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_email" class="form-label fw-medium">Email</label>
+                        <input
+                            type="email"
+                            name="email"
+                            id="id_email"
+                            class="form-control"
+                            placeholder="you@example.com"
+                            value="{{ form.email.value|default:'' }}"
+                            required
+                        >
+                        {% for error in form.email.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="id_role" class="form-label fw-medium">Role</label>
+                            <select name="role" id="id_role" class="form-select" required>
+                                <option value="">Select role</option>
+                                {% for value, label in form.role.field.choices %}
+                                    <option value="{{ value }}" {% if form.role.value == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            {% for error in form.role.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="id_phone" class="form-label fw-medium">
+                                Phone <span class="text-muted fw-normal small">(optional)</span>
+                            </label>
+                            <input
+                                type="text"
+                                name="phone"
+                                id="id_phone"
+                                class="form-control"
+                                maxlength="10"
+                                placeholder="10-digit number"
+                                value="{{ form.phone.value|default:'' }}"
+                            >
+                            {% for error in form.phone.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_profile_image" class="form-label fw-medium">
+                            Profile Image <span class="text-muted fw-normal small">(optional)</span>
+                        </label>
+                        <input
+                            type="file"
+                            name="profile_image"
+                            id="id_profile_image"
+                            class="form-control"
+                            accept="image/*"
+                        >
+                        {% for error in form.profile_image.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_password1" class="form-label fw-medium">Password</label>
+                        <input
+                            type="password"
+                            name="password1"
+                            id="id_password1"
+                            class="form-control"
+                            placeholder="Create a password"
+                            required
+                        >
+                        {% for error in form.password1.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                        {% if form.password1.help_text %}
+                            <div class="form-text small">{{ form.password1.help_text }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="id_password2" class="form-label fw-medium">Confirm Password</label>
+                        <input
+                            type="password"
+                            name="password2"
+                            id="id_password2"
+                            class="form-control"
+                            placeholder="Repeat your password"
+                            required
+                        >
+                        {% for error in form.password2.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                        Create Account
+                    </button>
+                </form>
+
+                <hr class="my-4">
+
+                <p class="text-center small text-muted mb-0">
+                    Already have an account?
+                    <a href="{% url 'login' %}" class="fw-semibold text-decoration-none">Login here</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

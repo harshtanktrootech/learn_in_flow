@@ -1,21 +1,23 @@
-from rest_framework.permissions import BasePermission
+from functools import wraps
+
+from django.contrib.auth.decorators import login_required
+from django.http import HttpResponseForbidden
 
 
-class IsInstructor(BasePermission):
+def role_required(allowed_role):
+    def decorator(view_func):
+        @login_required
+        @wraps(view_func)
+        def wrapper(request, *args, **kwargs):
+            profile = getattr(request.user, "profile", None)
+            if profile is None or profile.role != allowed_role:
+                return HttpResponseForbidden(
+                    f"Only {allowed_role}s can access this page."
+                )
+            return view_func(request, *args, **kwargs)
+        return wrapper
+    return decorator
 
-    def has_permission(self, request, view):
-        return (
-            request.user.is_authenticated
-            and hasattr(request.user, "profile")
-            and request.user.profile.role == "instructor"
-        )
 
-
-class IsLearner(BasePermission):
-
-    def has_permission(self, request, view):
-        return (
-            request.user.is_authenticated
-            and hasattr(request.user, "profile")
-            and request.user.profile.role == "learner"
-        )
+instructor_required = role_required("instructor")
+learner_required = role_required("learner")
