@@ -1,105 +1,119 @@
+from django.contrib import messages
 from django.db.models import ProtectedError, Q
-from django.utils import timezone
-from rest_framework import status, viewsets , mixins
-from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework.response import Response
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.decorators import method_decorator
+from django.views.decorators.http import require_POST
+from django.views.generic import CreateView, UpdateView
 
-from accounts.permissions import IsInstructor, IsLearner
-from courses.models import Category, Course, Enrollment, Lesson
-from courses.permissions import IsCourseInstructor, IsLessonCourseInstructor
-from courses.serializers import CategorySerializer, CourseSerializer, LessonSerializer, EnrollmentSerializer
+from accounts.permissions import instructor_required
+from courses.forms import CourseForm
+from courses.models import Course
 
-class CourseViewSet(viewsets.ModelViewSet):
-    serializer_class = CourseSerializer
+
+def course_list(request):
+    courses = Course.objects.select_related("category", "instructor").order_by("-created")
+
+    if request.user.is_authenticated:
+        courses = courses.filter(Q(status="published") | Q(instructor=request.user))
+    else:
+        courses = courses.filter(status="published")
+
+    return render(request, "courses/course_list.html", {"courses": courses})
+
+
+def course_detail(request, course_id):
+    courses = Course.objects.select_related("category", "instructor")
+
+    if request.user.is_authenticated:
+        courses = courses.filter(Q(status="published") | Q(instructor=request.user))
+    else:
+        courses = courses.filter(status="published")
+
+    course = get_object_or_404(courses, id=course_id)
+    lessons = course.lessons.all()
+    is_owner = request.user.is_authenticated and course.instructor_id == request.user.id
+
+    return render(
+        request,
+        "courses/course_detail.html",
+        {
+            "course": course,
+            "lessons": lessons,
+            "is_owner": is_owner,
+        },
+    )
+
+
+@method_decorator(instructor_required, name="dispatch")
+class CourseCreateView(CreateView):
+    model = Course
+    form_class = CourseForm
+    template_name = "courses/course_form.html"
+
+    def form_valid(self, form):
+        form.instance.instructor = self.request.user
+        response = super().form_valid(form)
+        messages.success(self.request, "Course created as draft.")
+        return response
+
+    def get_success_url(self):
+        return reverse("course_detail", kwargs={"course_id": self.object.id})
+
+
+@method_decorator(instructor_required, name="dispatch")
+class CourseUpdateView(UpdateView):
+    model = Course
+    form_class = CourseForm
+    template_name = "courses/course_form.html"
+    pk_url_kwarg = "course_id"
 
     def get_queryset(self):
-        qs = Course.objects.select_related("category", "instructor")
-        if self.request.user.is_authenticated:
-            return qs.filter(Q(status="published") | Q(instructor=self.request.user))
-        return qs.filter(status="published")
+        return Course.objects.filter(instructor=self.request.user)
 
-    def get_permissions(self):
-        if self.action in ("list", "retrieve"):
-            return [AllowAny()]
-        if self.action == "create":
-            return [IsInstructor()]
-        return [IsInstructor(), IsCourseInstructor()]
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, "Course updated.")
+        return response
 
-    def perform_create(self, serializer):
-        serializer.save(instructor=self.request.user)
+    def get_success_url(self):
+        return reverse("course_detail", kwargs={"course_id": self.object.id})
 
-    def destroy(self, request, *args, **kwargs):
+
+@instructor_required
+@require_POST
+def course_toggle_status(request, course_id):
+    course = get_object_or_404(Course, id=course_id, instructor=request.user)
+
+    if course.status == "published":
+        course.status = "unpublished"
+        course.save()
+        messages.success(request, "Course unpublished.")
+    else:
+        if not course.lessons.exists():
+            messages.error(request, "Add at least one lesson before publishing.")
+            return redirect("course_detail", course_id=course.id)
+        course.status = "published"
+        course.save()
+        messages.success(request, "Course published.")
+
+    return redirect("course_detail", course_id=course.id)
+
+
+@instructor_required
+def course_delete(request, course_id):
+    course = get_object_or_404(Course, id=course_id, instructor=request.user)
+
+    if request.method == "POST":
         try:
-            return super().destroy(request, *args, **kwargs)
+            course.delete()
+            messages.success(request, "Course deleted.")
+            return redirect("course_list")
         except ProtectedError:
-            return Response(
-                {"detail": "Cannot delete a course with enrollments. Unpublish it instead."},
-                status=status.HTTP_409_CONFLICT,
+            messages.error(
+                request,
+                "Cannot delete a course with enrollments. Unpublish it instead.",
             )
+            return redirect("course_detail", course_id=course.id)
 
-
-
-class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Category.objects.all()
-    serializer_class = CategorySerializer
-    permission_classes = [AllowAny]
-
-
-
-class LessonViewSet(viewsets.ModelViewSet):
-    serializer_class = LessonSerializer
-
-    def get_queryset(self):
-        user = self.request.user
-        now = timezone.now()
-
-        enrolled_course_ids = Enrollment.objects.filter(
-            Q(access_end_date__isnull=True) | Q(access_end_date__gt=now),
-            user=user,
-            access_start_date__lte=now,
-        ).values("course_id")
-
-        qs = Lesson.objects.select_related("course").filter(
-            Q(course__instructor=user) | Q(course_id__in=enrolled_course_ids)
-        )
-
-        course_id = self.request.query_params.get("course")
-        if course_id:
-            return qs.filter(course_id=course_id) if course_id.isdigit() else qs.none()
-
-        return qs
-
-    def get_permissions(self):
-        if self.action in ("list", "retrieve"):
-            return [IsAuthenticated()]
-        if self.action == "create":
-            return [IsInstructor()]
-        return [IsInstructor(), IsLessonCourseInstructor()]
-
-
-
-class EnrollmentViewSet(
-    mixins.CreateModelMixin,
-    mixins.ListModelMixin,
-    mixins.RetrieveModelMixin,
-    viewsets.GenericViewSet):
-    
-    serializer_class = EnrollmentSerializer
-
-    def get_queryset(self):
-        return Enrollment.objects.select_related("course").filter(
-            user=self.request.user
-        )
-
-    def get_permissions(self):
-        if self.action == "create":
-            return [IsLearner()]
-        return [IsAuthenticated()]
-
-    def perform_create(self, serializer):
-        serializer.save(
-            user=self.request.user,
-            access_type="free",
-            access_start_date=timezone.now(),
-        )
-
+    return render(request, "courses/course_confirm_delete.html", {"course": course})
