@@ -2,13 +2,14 @@ from django.contrib import messages
 from django.db.models import ProtectedError, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, UpdateView
 
 from accounts.permissions import instructor_required
 from courses.forms import CourseForm
-from courses.models import Course
+from courses.models import Course, Enrollment
 
 
 def course_list(request):
@@ -33,6 +34,17 @@ def course_detail(request, course_id):
     course = get_object_or_404(courses, id=course_id)
     lessons = course.lessons.all()
     is_owner = request.user.is_authenticated and course.instructor_id == request.user.id
+    now = timezone.now()
+    is_enrolled = False
+    if request.user.is_authenticated and not is_owner:
+        is_enrolled = Enrollment.objects.filter(
+            Q(access_end_date__isnull=True) | Q(access_end_date__gt=now),
+            course=course,
+            user=request.user,
+            access_start_date__lte=now,
+        ).exists()
+
+    can_access_lessons = is_owner or is_enrolled
 
     return render(
         request,
@@ -41,6 +53,8 @@ def course_detail(request, course_id):
             "course": course,
             "lessons": lessons,
             "is_owner": is_owner,
+            "is_enrolled": is_enrolled,
+            "can_access_lessons": can_access_lessons,
         },
     )
 

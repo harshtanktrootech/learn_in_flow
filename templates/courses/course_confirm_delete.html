@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Delete {{ course.name }} - LearInFlow{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+    <div class="col-md-7 col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="bg-danger text-white px-4 py-3">
+                <h1 class="h4 fw-bold mb-0">Delete Course</h1>
+            </div>
+
+            <div class="card-body p-4">
+                <p class="mb-2">
+                    Are you sure you want to delete <strong>{{ course.name }}</strong>?
+                </p>
+                <p class="text-muted small mb-4">
+                    This will permanently delete the course and its lessons. Courses with existing enrollments cannot be deleted — unpublish them instead.
+                </p>
+
+                <form method="post" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger fw-semibold px-4">
+                        Yes, Delete
+                    </button>
+                    <a href="{% url 'course_detail' course.id %}" class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

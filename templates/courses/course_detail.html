@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.name }} - LearInFlow{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{% url 'course_list' %}" class="text-decoration-none small">&larr; Back to Courses</a>
+</div>
+
+<div class="card shadow-sm mb-4 overflow-hidden">
+    {% if course.thumbnail_photo %}
+    <img
+        src="{{ course.thumbnail_photo.url }}"
+        alt="{{ course.name }}"
+        class="card-img-top object-fit-cover"
+        style="max-height: 320px;"
+    >
+    {% endif %}
+
+    <div class="card-body p-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3">
+            <div>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <span class="badge bg-info text-dark">{{ course.category.name }}</span>
+                    <span class="badge bg-secondary">{{ course.get_course_type_display }}</span>
+                    {% if is_owner %}
+                    <span class="badge {% if course.status == 'published' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                        {{ course.get_status_display }}
+                    </span>
+                    {% elif is_enrolled %}
+                    <span class="badge bg-success">Enrolled</span>
+                    {% endif %}
+                </div>
+
+                <h1 class="h3 mb-2">{{ course.name }}</h1>
+
+                <p class="text-muted small mb-0">
+                    Instructor: <strong>{{ course.instructor.username }}</strong>
+                    &middot; Created {{ course.created|date:"d M Y" }}
+                </p>
+            </div>
+
+            {% if is_owner %}
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'course_edit' course.id %}" class="btn btn-outline-primary btn-sm">
+                    Edit
+                </a>
+
+                <form method="post" action="{% url 'course_toggle_status' course.id %}">
+                    {% csrf_token %}
+                    {% if course.status == "published" %}
+                    <button type="submit" class="btn btn-outline-warning btn-sm">
+                        Unpublish
+                    </button>
+                    {% else %}
+                    <button type="submit" class="btn btn-success btn-sm">
+                        Publish
+                    </button>
+                    {% endif %}
+                </form>
+
+                <a href="{% url 'course_delete' course.id %}" class="btn btn-outline-danger btn-sm">
+                    Delete
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if course.description %}
+        <hr>
+        <p class="mb-0">{{ course.description|linebreaksbr }}</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="h5 mb-0">Lessons</h2>
+            <span class="badge bg-secondary">{{ lessons|length }}</span>
+        </div>
+        {% if is_owner %}
+        <a href="{% url 'lesson_create' course.id %}" class="btn btn-primary btn-sm">
+            + Add Lesson
+        </a>
+        {% endif %}
+    </div>
+
+    {% if lessons %}
+    <ul class="list-group list-group-flush">
+        {% for lesson in lessons %}
+        <li class="list-group-item d-flex justify-content-between align-items-start gap-3">
+            <div>
+                <div class="fw-semibold">
+                    {{ lesson.lesson_order }}. {{ lesson.title }}
+                </div>
+                {% if lesson.description %}
+                <p class="text-muted small mb-0 mt-1">{{ lesson.description }}</p>
+                {% endif %}
+            </div>
+
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <span class="badge bg-light text-dark border">
+                    {{ lesson.get_content_type_display }}
+                </span>
+                {% if can_access_lessons and lesson.content_file %}
+                <a
+                    href="{{ lesson.content_file.url }}"
+                    target="_blank"
+                    rel="noopener"
+                    class="btn btn-outline-secondary btn-sm"
+                >
+                    Open
+                </a>
+                {% endif %}
+                {% if is_owner %}
+                <a href="{% url 'lesson_edit' course.id lesson.id %}" class="btn btn-outline-primary btn-sm">
+                    Edit
+                </a>
+                <a href="{% url 'lesson_delete' course.id lesson.id %}" class="btn btn-outline-danger btn-sm">
+                    Delete
+                </a>
+                {% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div class="card-body text-muted">
+        No lessons added to this course yet.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if form.instance.pk %}Edit Lesson{% else %}Add Lesson{% endif %} - LearInFlow
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-3">
+    <div class="col-md-8 col-lg-7">
+        <div class="mb-3">
+            <a href="{% url 'course_detail' course.id %}" class="text-decoration-none small">&larr; Back to {{ course.name }}</a>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="bg-dark text-white px-4 py-3">
+                <h1 class="h4 fw-bold mb-0">
+                    {% if form.instance.pk %}Edit Lesson{% else %}Add Lesson{% endif %}
+                </h1>
+                <p class="small text-white-50 mb-0 mt-1">Course: {{ course.name }}</p>
+            </div>
+
+            <div class="card-body p-4">
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger py-2 small">
+                    {% for error in form.non_field_errors %}
+                    <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label for="id_title" class="form-label fw-medium">Lesson Title</label>
+                            <input
+                                type="text"
+                                name="title"
+                                id="id_title"
+                                class="form-control"
+                                maxlength="100"
+                                placeholder="Enter lesson title"
+                                value="{{ form.title.value|default:'' }}"
+                                required
+                            >
+                            {% for error in form.title.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="id_lesson_order" class="form-label fw-medium">Lesson Order</label>
+                            <input
+                                type="number"
+                                name="lesson_order"
+                                id="id_lesson_order"
+                                class="form-control"
+                                min="1"
+                                placeholder="1"
+                                value="{{ form.lesson_order.value|default:'' }}"
+                                required
+                            >
+                            {% for error in form.lesson_order.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_content_type" class="form-label fw-medium">Content Type</label>
+                        <select name="content_type" id="id_content_type" class="form-select" required>
+                            <option value="">Select content type</option>
+                            {% for value, label in form.content_type.field.choices %}
+                                {% if value %}
+                                <option value="{{ value }}" {% if form.content_type.value == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                        {% for error in form.content_type.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_content_file" class="form-label fw-medium">Content File</label>
+
+                        {% if form.instance.pk and form.instance.content_file %}
+                        <div class="mb-2 small">
+                            Current file:
+                            <a href="{{ form.instance.content_file.url }}" target="_blank" rel="noopener">
+                                {{ form.instance.content_file.name }}
+                            </a>
+                            <span class="text-muted">(leave empty to keep)</span>
+                        </div>
+                        {% endif %}
+
+                        <input
+                            type="file"
+                            name="content_file"
+                            id="id_content_file"
+                            class="form-control"
+                            {% if not form.instance.pk %}required{% endif %}
+                        >
+                        <div class="form-text small">
+                            Video: .mp4 &middot; Image: .jpg, .jpeg, .png &middot; Document: .pdf, .doc, .docx, .txt
+                        </div>
+                        {% for error in form.content_file.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="id_description" class="form-label fw-medium">
+                            Description <span class="text-muted fw-normal small">(optional)</span>
+                        </label>
+                        <textarea
+                            name="description"
+                            id="id_description"
+                            class="form-control"
+                            rows="4"
+                            placeholder="Write a short summary of this lesson..."
+                        >{{ form.description.value|default:'' }}</textarea>
+                        {% for error in form.description.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary fw-semibold px-4">
+                            {% if form.instance.pk %}Save Changes{% else %}Add Lesson{% endif %}
+                        </button>
+                        <a href="{% url 'course_detail' course.id %}" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

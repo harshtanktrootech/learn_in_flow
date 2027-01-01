@@ -5,32 +5,51 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0">Courses</h1>
+    {% if user.is_authenticated and user.profile.role == "instructor" %}
+    <a href="{% url 'course_create' %}" class="btn btn-primary btn-sm">
+        + Create Course
+    </a>
+    {% endif %}
 </div>
 
 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
     {% for course in courses %}
     <div class="col">
         <div class="card h-100 shadow-sm">
-            {% if course.thumbnail_photo %}
-            <img src="{{ course.thumbnail_photo.url }}" alt="{{ course.name }}" class="card-img-top object-fit-cover"
-                style="height: 180px;">
-            {% else %}
-            <div class="bg-secondary-subtle text-muted d-flex align-items-center justify-content-center"
-                style="height: 180px;">
-                No Thumbnail
-            </div>
-            {% endif %}
+            <a href="{% url 'course_detail' course.id %}" class="text-decoration-none">
+                {% if course.thumbnail_photo %}
+                <img
+                    src="{{ course.thumbnail_photo.url }}"
+                    alt="{{ course.name }}"
+                    class="card-img-top object-fit-cover"
+                    style="height: 180px;"
+                >
+                {% else %}
+                <div
+                    class="bg-secondary-subtle text-muted d-flex align-items-center justify-content-center"
+                    style="height: 180px;"
+                >
+                    No Thumbnail
+                </div>
+                {% endif %}
+            </a>
 
             <div class="card-body d-flex flex-column">
                 <div class="d-flex flex-wrap gap-2 mb-2">
                     <span class="badge bg-info text-dark">{{ course.category.name }}</span>
                     <span class="badge bg-secondary">{{ course.get_course_type_display }}</span>
                     {% if course.instructor_id == user.id %}
-                    <span class="badge bg-warning text-dark">{{ course.get_status_display }}</span>
+                    <span class="badge {% if course.status == 'published' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                        {{ course.get_status_display }}
+                    </span>
                     {% endif %}
                 </div>
 
-                <h2 class="h5 card-title">{{ course.name }}</h2>
+                <h2 class="h5 card-title">
+                    <a href="{% url 'course_detail' course.id %}" class="text-decoration-none text-dark">
+                        {{ course.name }}
+                    </a>
+                </h2>
 
                 {% if course.description %}
                 <p class="card-text text-muted small">
@@ -38,9 +57,20 @@
                 </p>
                 {% endif %}
 
-                <p class="text-muted small mt-auto mb-0">
+                <p class="text-muted small mt-auto mb-3">
                     Instructor: <strong>{{ course.instructor.username }}</strong>
                 </p>
+
+                <div class="d-flex gap-2">
+                    <a href="{% url 'course_detail' course.id %}" class="btn btn-outline-primary btn-sm">
+                        View
+                    </a>
+                    {% if course.instructor_id == user.id %}
+                    <a href="{% url 'course_edit' course.id %}" class="btn btn-outline-secondary btn-sm">
+                        Edit
+                    </a>
+                    {% endif %}
+                </div>
             </div>
         </div>
     </div>
